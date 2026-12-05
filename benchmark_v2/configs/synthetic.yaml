@@ -1,0 +1,44 @@
+# Synthetic benchmark with exact ground truth
+out_dir: results/synthetic
+data_dir: data/synthetic
+device: cuda
+gpu: 0
+seed: 2026
+
+phantom:
+  shape: [96, 192, 192]        # nz (beam), ny (tilt axis), nx ; 1 voxel = 1 nm
+  voxel_nm: 1.0
+  n_train: 40                  # seeds 1000..1039
+  n_val: 4                     # seeds 5000..5003
+  n_test: 10                   # seeds 9000..9009  (never seen in training)
+
+# Acquisition conditions. 'main' is used for the external tools as well.
+conditions:
+  main:      {tilt_max: 60, tilt_step: 3, snr: 1.0}
+  low_snr:   {tilt_max: 60, tilt_step: 3, snr: 0.1}
+  high_snr:  {tilt_max: 60, tilt_step: 3, snr: 10.0}     # close to the original manuscript setting
+  wedge45:   {tilt_max: 45, tilt_step: 3, snr: 1.0}
+  wedge70:   {tilt_max: 70, tilt_step: 3, snr: 1.0}
+
+classical:
+  wbp:  {cutoff: 0.35, falloff: 0.035}
+  sirt: {n_iter: 50}
+  tv:   {lam: 0.02, n_iter: 200}
+
+cryounroll:
+  variants: [paper, large]     # 'paper' = published architecture
+  supervised: {iters: 4000, slab: 32, lr: 0.001}
+  self_supervised: {iters: 4000, slab: 48, cube: 48, lam_ei: 1.0, lr: 0.001, conditions: [main]}
+
+external:
+  conditions: [main]           # external tools are slow: main condition only
+  tools: []                    # per-tomogram runs not used in the paper; see external_dataset
+
+# IsoNet / DeepDeWedge as used in practice: one model per dataset (condition),
+# fitted on n_fit test tomograms together and applied to all test tomograms.
+external_dataset:
+  tools: [deepdewedge, isonet]
+  n_fit: 5
+  isonet_iterations: 30          # IsoNet default
+  isonet_subtomos_total: 100     # IsoNet default number of subtomograms
+  ddw_epochs: 200

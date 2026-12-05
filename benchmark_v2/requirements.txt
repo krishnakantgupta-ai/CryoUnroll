@@ -1,0 +1,13 @@
+torch>=2.1
+numpy>=1.24
+scipy>=1.10
+pandas>=2.0
+tabulate
+matplotlib>=3.7
+pyyaml
+mrcfile>=1.4
+tifffile
+pytest
+cryoet-data-portal>=4.0
+cryoet-alignment>=0.0.10
+s3fs

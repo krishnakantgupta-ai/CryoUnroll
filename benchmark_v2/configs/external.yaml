@@ -1,0 +1,41 @@
+# Command templates for the external packages, checked against the installed
+# versions on the BRAF cluster (DeepDeWedge from GitHub, IsoNet 0.2).
+# Placeholders: {work} {gpu} {full} {even} {odd} {stack} {tlt} {pix} {tmin}
+#               {tmax} {name} {out} {nz} {ny_minus1}
+# Do not use other curly braces in commands (Python .format).
+
+deepdewedge:
+  env_prefix: "$HOME/miniconda3/bin/conda run --no-capture-output -n ddw"
+  commands:
+    - "ddw prepare-data --tomo0-files {even} --tomo1-files {odd} --subtomo-size 64 --subtomo-extraction-strides 32 --subtomo-extraction-strides 32 --subtomo-extraction-strides 32 --standardize-full-tomos --val-fraction 0.1 --project-dir {work} --overwrite --seed 42"
+    - "ddw fit-model --unet-params-dict '{{\"chans\": 32, \"num_downsample_layers\": 3, \"drop_prob\": 0.0}}' --adam-params-dict '{{\"lr\": 0.0004}}' --num-epochs 200 --batch-size 5 --subtomo-size 64 --mw-angle {mw} --gpu {gpu} --num-workers 4 --project-dir {work} --logger csv --seed 42"
+    - "ddw refine-tomogram --tomo0-files {even} --tomo1-files {odd} --model-checkpoint-file \"$(find {work}/logs -name '*.ckpt' | grep -i val_loss | sort -t= -k3 -g | head -1)\" --subtomo-size 64 --mw-angle {mw} --standardize-full-tomos --recompute-normalization --batch-size 8 --num-workers 4 --gpu {gpu} --output-dir {work}/refined"
+  output_glob: "refined/*.mrc"
+
+isonet:
+  # IsoNet 0.2 assumes a +/-60 deg wedge (no tilt-range option); compare it
+  # only in the +/-60 deg conditions. No CTF deconvolution (synthetic data
+  # have no CTF; real data: needs defocus values).
+  env_prefix: "$HOME/miniconda3/bin/conda run --no-capture-output -n isonet env PYTHONPATH=$HOME"
+  commands:
+    - "mkdir -p tomos && ln -sf {full} tomos/{name}.mrc"
+    - "python $HOME/IsoNet/bin/isonet.py prepare_star tomos --output_star tomograms.star --pixel_size {pix} --number_subtomos 100"
+    - "python $HOME/IsoNet/bin/isonet.py make_mask tomograms.star --mask_folder mask"
+    - "python $HOME/IsoNet/bin/isonet.py extract tomograms.star --cube_size 64"
+    - "python $HOME/IsoNet/bin/isonet.py refine subtomo.star --gpuID {gpu} --iterations 30"
+    - "python $HOME/IsoNet/bin/isonet.py predict tomograms.star results/model_iter30.h5 --gpuID {gpu} --output_dir corrected"
+  output_glob: "corrected/*.mrc"
+
+cryocare:            # not installed on BRAF yet
+  env_prefix: "$HOME/miniconda3/bin/conda run --no-capture-output -n cryocare"
+  commands:
+    - "cryoCARE_extract_train_data.py --conf train_data_config.json"
+    - "cryoCARE_train.py --conf train_config.json"
+    - "cryoCARE_predict.py --conf predict_config.json"
+  output_glob: "denoised/*.mrc"
+
+icon:                # not installed on BRAF yet
+  env_prefix: ""
+  commands:
+    - "ICON-GPU -input {stack} -tiltfile {tlt} -outputPath icon -slice 0,{ny_minus1} -ICONIteration 10,100,60 -dataType 1 -threshold 0 -gpu {gpu}"
+  output_glob: "*.mrc"

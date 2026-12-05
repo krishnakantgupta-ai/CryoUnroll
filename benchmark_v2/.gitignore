@@ -1,0 +1,11 @@
+# large outputs and data are not versioned
+data/
+results/
+logs/
+*.mrc
+*.h5
+*.pt
+*.npz
+__pycache__/
+*.pyc
+.ipynb_checkpoints/

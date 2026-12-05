@@ -1,0 +1,48 @@
+# Real-data benchmark
+data_dir: data/real
+out_dir: results/real
+device: cuda
+gpu: 0
+seed: 2026
+
+source: portal            # portal | local
+
+portal:                   # CZ Imaging Institute CryoET Data Portal (cryoetdataportal.czscience.com)
+  dataset_id: 10440       # CZII CryoET Object Identification Challenge, experimental training data
+  n_runs: 7               # six runs train CryoUnroll; the test run (TS_99_9) is held out
+
+local:                    # your own processed data (e.g. EMPIAR-10164 processed in IMOD/Warp)
+  runs:
+    - name: TS_01
+      stack: /path/to/TS_01.st          # raw (then give xf) or already aligned (.ali, xf: null)
+      tlt: /path/to/TS_01.tlt
+      xf: /path/to/TS_01.xf             # or null
+      pixel_A: 1.35                     # pixel size of 'stack'
+      even: null                        # optional even-frame stack (same geometry as stack)
+      odd: null                         # optional odd-frame stack
+
+target_pixel_A: 10.0      # bin to ~1 nm/voxel (IsoNet/DeepDeWedge operating range)
+thickness_nm: 240         # reconstructed slab thickness (must contain the specimen)
+highpass_sigma_px: 40     # subtract a Gaussian-blurred copy of each tilt (sigma 40 px = 40 nm)
+edge_taper_px: 32         # taper image borders over 32 px
+test_run: -1              # index of the held-out test run in the run list
+
+split: auto               # auto: frame split if even/odd given, else alternate-tilt split
+
+wedge_test:
+  theta_cut: 28           # inputs: even-half tilts |theta|<=28; targets: odd-half tilts at +/-30, 36, 42
+  frc_fmax: 0.25          # FRC-AUC computed up to this frequency (cycles/pixel)
+
+classical:
+  wbp:  {cutoff: 0.35, falloff: 0.035}
+  sirt: {n_iter: 50}
+  tv:   {lam: 0.02, n_iter: 200}
+
+cryounroll:
+  variants: [paper]
+  z_margin: 20            # outer 20 slices on each side forced to zero (8-slice soft edge)
+  det_mask_in_model: true # ignore detector pixels whose rays leave the box
+  self_supervised: {iters: 6000, slab: 48, cube: 48, lam_ei: 1.0, lr: 0.001}
+
+external:
+  tools: []               # external networks were run on synthetic data only
