@@ -88,7 +88,7 @@ Seeds are fixed (training phantoms 1000–1039, validation 5000–5003, test 900
 
 ## Citation and licence
 
-Please cite the paper above (the DOI will be added on publication) and this release: [[Zenodo DOI]].
+Please cite the paper above (the DOI will be added on publication) and this release: https://doi.org/10.5281/zenodo.24852264.
 The licence is the same as the rest of this repository.
 
 ## Acknowledgement
